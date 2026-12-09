@@ -1,0 +1,3 @@
+TIME;Alpha\; Academy\\Base
+TIME;Beta\nLinha\rFim
+PARTIDA;alpha\; academy\\base;beta\nlinha\rfim;2;1

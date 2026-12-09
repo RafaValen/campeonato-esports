@@ -1,0 +1,3 @@
+TIME;Alpha
+TIME;Beta
+PARTIDA;alpha;beta;3;0

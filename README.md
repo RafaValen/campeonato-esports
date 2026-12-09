@@ -24,8 +24,11 @@ O sistema organiza campeonatos de esports, registrando partidas e resultados par
 ## Compilar e executar
 
 O programa usa C++11 e somente a biblioteca padrão. `src/*.cpp` inclui as
-três classes, `src/Interface.cpp` e o ponto de entrada `src/main.cpp`.
-Os dados ficam somente na memória e são perdidos ao encerrar.
+quatro classes (incluindo `ArquivoCampeonato`), `src/Interface.cpp` e o ponto
+de entrada `src/main.cpp`.
+Os dados são carregados automaticamente de `campeonato.txt` ao iniciar e
+salvos ao sair pela opção 0 ou pelo fim da entrada. O caminho é relativo ao
+diretório de execução, não ao diretório do executável.
 
 ```bash
 g++ -std=c++11 -Wall -Wextra src/*.cpp -Iinclude -o sistema
@@ -40,6 +43,39 @@ a comparação ignora maiúsculas/minúsculas de A a Z e espaços nas extremidad
 sem tratamento especial de acentos. Entradas numéricas inválidas permitem
 nova tentativa; fim da entrada encerra sem registrar uma MD3 incompleta.
 
+### Persistência em texto
+
+Somente `ArquivoCampeonato` lê e escreve os arquivos. `carregar()` retorna
+`true` ao carregar e `false` se o arquivo não existir, deixando o campeonato
+vazio nesse caso. Falhas de leitura, escrita ou conteúdo inválido lançam
+`std::runtime_error`; a interface apresenta a mensagem. Uma falha de carga
+encerra antes do menu, sem sobrescrever o arquivo. A carga usa um campeonato
+temporário e só substitui os dados após validar todo o arquivo.
+
+O formato tem um registro por linha e campos separados por `;`:
+
+```text
+TIME;Alpha
+TIME;Beta
+PARTIDA;alpha;beta;2;1
+```
+
+Os registros `TIME;nome` vêm antes de `PARTIDA;chaveA;chaveB;jogosA;jogosB`.
+Os nomes preservam a grafia cadastrada; as partidas guardam somente as chaves
+padronizadas, na ordem de registro. As estatísticas e o controle de confrontos
+são reconstruídos por `cadastrarTime()` e `registrarPartida()`, mantendo a
+classificação e os históricos sem duplicar estatísticas no arquivo.
+
+Nos textos, `\\` representa uma barra invertida, `\;` um ponto e vírgula,
+`\n` uma quebra de linha e `\r` um retorno de carro. Escapes desconhecidos,
+campos incorretos e registros que violem as regras do campeonato são rejeitados
+com o número da linha. Um arquivo vazio representa um campeonato vazio.
+
+O salvamento sobrescreve o estado completo e verifica escrita e fechamento.
+Não há garantia de recuperação em queda de energia ou encerramento forçado,
+nem de preservação do arquivo anterior se a escrita falhar no meio.
+O arquivo `/campeonato.txt` é ignorado pelo Git.
+
 ### Testes das classes
 
 Todos os testes das etapas 1 a 6 foram preservados em `tests/testes.cpp`.
@@ -51,6 +87,23 @@ g++ -std=c++11 -Wall -Wextra tests/testes.cpp src/Time.cpp src/Partida.cpp src/C
 ./testes
 ```
 
+### Testes de persistência
+
+Execute a partir da raiz do projeto:
+
+```bash
+g++ -std=c++11 -Wall -Wextra tests/testes_persistencia.cpp src/Time.cpp src/Partida.cpp src/Campeonato.cpp src/ArquivoCampeonato.cpp -Iinclude -o testes_persistencia
+./testes_persistencia
+```
+
+No PowerShell, execute `.\testes_persistencia.exe`. Os testes cobrem carga
+e salvamento, escapes, arquivo ausente/vazio, estatísticas, classificação,
+históricos, confronto repetido e falhas com `std::runtime_error` sem carga
+parcial. `tests/dados_persistencia/` contém os arquivos de referência, inclusive
+os propositalmente inválidos. O caminho `tests/persistencia_temporaria.txt`
+é reservado aos testes: é removido no início e no final e ignorado pelo Git.
+Os testes não usam nem alteram o `campeonato.txt` do usuário.
+
 ### Exemplos do menu
 
 - `exemplos/normal.txt`: todas as opções, Alpha 2x1 Beta, classificação,
@@ -59,6 +112,12 @@ g++ -std=c++11 -Wall -Wextra tests/testes.cpp src/Time.cpp src/Partida.cpp src/C
   inexistente, mesmo time, placares inválidos, confronto invertido repetido,
   opção inexistente, letras, número com sufixo e inteiro fora do alcance.
 - `exemplos/fim_entrada.txt`: fim da entrada no meio de uma MD3.
+
+Cada exemplo pressupõe um campeonato inicialmente vazio. Execute cada um
+em um diretório separado sem `campeonato.txt`, usando caminhos absolutos para
+o executável e a entrada, para não misturar os dados nem apagar dados pessoais.
+Os comandos abaixo pressupõem que não exista um `campeonato.txt` anterior
+antes de cada execução.
 
 No Bash ou Prompt de Comando, use redirecionamento:
 

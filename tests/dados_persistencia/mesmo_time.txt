@@ -1,0 +1,2 @@
+TIME;Alpha
+PARTIDA;alpha;alpha;2;1

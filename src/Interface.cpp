@@ -1,8 +1,10 @@
 #include "Interface.hpp"
 #include "Campeonato.hpp"
+#include "ArquivoCampeonato.hpp"
 
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -158,7 +160,16 @@ namespace {
 
 void Interface::executar() {
     Campeonato campeonato;
-    while (true) {
+    ArquivoCampeonato arquivo("campeonato.txt");
+    try {
+        arquivo.carregar(campeonato);
+    } catch (const std::runtime_error& erro) {
+        std::cout << "Erro ao carregar: " << erro.what()
+                  << "\nPrograma encerrado sem sobrescrever o arquivo.\n";
+        return;
+    }
+    bool sair = false;
+    while (!sair) {
         mostrarMenu();
         int opcao;
         if (!lerInteiro("Opcao: ", opcao)) {
@@ -167,8 +178,8 @@ void Interface::executar() {
         bool leituraCompleta = true;
         switch (opcao) {
         case 0:
-            std::cout << "Programa encerrado.\n";
-            return;
+            sair = true;
+            break;
         case 1:
             leituraCompleta = cadastrarTime(campeonato);
             break;
@@ -195,5 +206,14 @@ void Interface::executar() {
             break;
         }
     }
-    std::cout << "\nFim da entrada. Programa encerrado.\n";
+    try {
+        arquivo.salvar(campeonato);
+    } catch (const std::runtime_error& erro) {
+        std::cout << "Erro ao salvar: " << erro.what() << '\n';
+    }
+    if (sair) {
+        std::cout << "Programa encerrado.\n";
+    } else {
+        std::cout << "\nFim da entrada. Programa encerrado.\n";
+    }
 }

@@ -3,3 +3,5 @@ sistema
 *.o
 *.db
 .DS_Store
+/campeonato.txt
+/tests/persistencia_temporaria.txt
