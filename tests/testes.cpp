@@ -1,12 +1,49 @@
 #include <cassert>
 #include <algorithm>
 #include <iostream>
+#include <stdexcept>
+#include <string>
+#include <typeinfo>
 
 #include "Time.hpp"
 #include "Partida.hpp"
 #include "Campeonato.hpp"
 
+// Nos testes, a captura apenas confere tipo e mensagem da excecao esperada.
+void esperarErroCadastro(Campeonato& campeonato, const std::string& nome,
+                         const std::string& mensagem) {
+    bool lancou = false;
+    try {
+        campeonato.cadastrarTime(nome);
+    } catch (const std::exception& e) {
+        lancou = true;
+        assert(typeid(e) == typeid(std::invalid_argument));
+        assert(std::string(e.what()) == mensagem);
+    }
+    assert(lancou);
+}
+
+void esperarErroPartida(Campeonato& campeonato, const std::string& nomeA,
+                        const std::string& nomeB, int jogosA, int jogosB,
+                        const std::string& mensagem) {
+    bool lancou = false;
+    try {
+        campeonato.registrarPartida(nomeA, nomeB, jogosA, jogosB);
+    } catch (const std::exception& e) {
+        lancou = true;
+        assert(typeid(e) == typeid(std::invalid_argument));
+        assert(std::string(e.what()) == mensagem);
+    }
+    assert(lancou);
+}
+
 int main() {
+    const std::string nomeInvalido = "nome vazio ou apenas espacos nao e permitido.";
+    const std::string duplicado = "time ja cadastrado.";
+    const std::string naoCadastrado = "um ou ambos os times nao estao cadastrados.";
+    const std::string mesmoTime = "um time nao pode jogar contra ele mesmo.";
+    const std::string placarInvalido = "placar invalido. Use 2x0, 2x1, 0x2 ou 1x2.";
+    const std::string repetido = "confronto ja realizado, mesmo na ordem invertida.";
     Time alpha("Alpha", "alpha");
 
     assert(alpha.getNome() == "Alpha");
@@ -86,18 +123,18 @@ int main() {
     assert(campeonato.listarTimes().empty());
     assert(!campeonato.consultarTime("Alpha", encontrado));
     assert(encontrado.getNome() == "Sem consulta");
-    assert(!campeonato.cadastrarTime(""));
-    assert(!campeonato.cadastrarTime("   "));
+    esperarErroCadastro(campeonato, "", nomeInvalido);
+    esperarErroCadastro(campeonato, "   ", nomeInvalido);
     assert(campeonato.listarTimes().empty());
     std::cout << "Campeonato vazio: lista vazia e consulta sem resultado.\n";
     std::cout << "Nomes vazios ou apenas espacos foram rejeitados.\n";
 
-    assert(campeonato.cadastrarTime("  Alpha  "));
-    assert(campeonato.cadastrarTime("Beta"));
-    assert(!campeonato.cadastrarTime("ALPHA"));
-    assert(!campeonato.cadastrarTime("  aLpHa "));
-    assert(!campeonato.cadastrarTime(""));
-    assert(!campeonato.cadastrarTime("   "));
+    campeonato.cadastrarTime("  Alpha  ");
+    campeonato.cadastrarTime("Beta");
+    esperarErroCadastro(campeonato, "ALPHA", duplicado);
+    esperarErroCadastro(campeonato, "  aLpHa ", duplicado);
+    esperarErroCadastro(campeonato, "", nomeInvalido);
+    esperarErroCadastro(campeonato, "   ", nomeInvalido);
     assert(campeonato.listarTimes().size() == 2);
     std::cout << "Alpha e Beta cadastrados; ALPHA e aLpHa duplicados rejeitados.\n";
 
@@ -138,25 +175,25 @@ int main() {
     assert(encontrado.getVitoriasMD3() == 0);
 
     Campeonato nomesComEspacos;
-    assert(nomesComEspacos.cadastrarTime("  Team Alpha  "));
+    nomesComEspacos.cadastrarTime("  Team Alpha  ");
     assert(nomesComEspacos.consultarTime(" TEAM ALPHA ", encontrado));
     assert(encontrado.getNome() == "Team Alpha");
     assert(encontrado.getChave() == "team alpha");
-    assert(!nomesComEspacos.cadastrarTime("team alpha"));
+    esperarErroCadastro(nomesComEspacos, "team alpha", duplicado);
     std::cout << "Espacos internos preservados; consultas e listagens devolvem copias.\n";
     std::cout << "Todos os testes da etapa 3 passaram.\n";
 
     Campeonato md3;
     assert(md3.listarPartidas().empty());
-    assert(md3.registrarPartida("Alpha", "Beta", 2, 1) == TIME_NAO_CADASTRADO);
+    esperarErroPartida(md3, "Alpha", "Beta", 2, 1, naoCadastrado);
     assert(md3.listarTimes().empty());
     assert(md3.listarPartidas().empty());
-    assert(md3.cadastrarTime("Alpha"));
-    assert(md3.cadastrarTime("Beta"));
-    assert(md3.cadastrarTime("Gamma"));
-    assert(md3.cadastrarTime("Delta"));
+    md3.cadastrarTime("Alpha");
+    md3.cadastrarTime("Beta");
+    md3.cadastrarTime("Gamma");
+    md3.cadastrarTime("Delta");
 
-    assert(md3.registrarPartida("  ALPHA ", " bEtA  ", 2, 1) == SUCESSO);
+    md3.registrarPartida("  ALPHA ", " bEtA  ", 2, 1);
     assert(md3.consultarTime("Alpha", encontrado));
     assert(encontrado.getVitoriasMD3() == 1);
     assert(encontrado.getDerrotasMD3() == 0);
@@ -174,22 +211,26 @@ int main() {
               << "Beta: MD3 0V/1D, jogos 1V/2D, saldo -1.\n";
 
     const std::vector<Time> antesDasRecusas = md3.listarTimes();
-    assert(md3.registrarPartida(" BETA ", "alpha", 2, 0) == CONFRONTO_REPETIDO);
-    assert(md3.registrarPartida("Alpha", "Beta", 2, 1) == CONFRONTO_REPETIDO);
-    assert(md3.registrarPartida("Alpha", " ALPHA ", 2, 0) == MESMO_TIME);
-    assert(md3.registrarPartida("Inexistente", "Beta", 2, 0) == TIME_NAO_CADASTRADO);
-    assert(md3.registrarPartida("Alpha", "Inexistente", 2, 0) == TIME_NAO_CADASTRADO);
-    assert(md3.registrarPartida("", "Beta", 2, 0) == TIME_NAO_CADASTRADO);
-    assert(md3.registrarPartida("Alpha", "   ", 2, 0) == TIME_NAO_CADASTRADO);
+    esperarErroPartida(md3, " BETA ", "alpha", 2, 0, repetido);
+    esperarErroPartida(md3, "Alpha", "Beta", 2, 1, repetido);
+    esperarErroPartida(md3, "Alpha", " ALPHA ", 2, 0, mesmoTime);
+    esperarErroPartida(md3, "Inexistente", "Beta", 2, 0, naoCadastrado);
+    esperarErroPartida(md3, "Alpha", "Inexistente", 2, 0, naoCadastrado);
+    esperarErroPartida(md3, "", "Beta", 2, 0, naoCadastrado);
+    esperarErroPartida(md3, "Alpha", "   ", 2, 0, naoCadastrado);
+    // Preserva a prioridade das validacoes quando ha mais de um erro.
+    esperarErroPartida(md3, "Ausente", "Ausente", 3, 0, naoCadastrado);
+    esperarErroPartida(md3, "Alpha", "Alpha", 3, 0, mesmoTime);
+    esperarErroPartida(md3, "Alpha", "Beta", 3, 0, placarInvalido);
 
     // Alpha x Gamma ainda nao aconteceu: o erro deve ser o placar.
     const int placaresInvalidos[][2] = {
         {3, 0}, {0, 3}, {1, 1}, {0, 0}, {2, 2}, {-1, 2}, {2, -1}, {-1, -1}
     };
     for (int i = 0; i < 8; ++i) {
-        assert(md3.registrarPartida("Alpha", "Gamma",
-                                   placaresInvalidos[i][0], placaresInvalidos[i][1])
-               == PLACAR_INVALIDO);
+        esperarErroPartida(md3, "Alpha", "Gamma",
+                          placaresInvalidos[i][0], placaresInvalidos[i][1],
+                          placarInvalido);
     }
 
     const std::vector<Time> depoisDasRecusas = md3.listarTimes();
@@ -213,9 +254,9 @@ int main() {
               << "e oito placares invalidos rejeitados sem alterar os dados.\n";
 
     // Os erros anteriores nao podem reservar o confronto Alpha x Gamma.
-    assert(md3.registrarPartida("Alpha", "Gamma", 0, 2) == SUCESSO);
-    assert(md3.registrarPartida("Beta", "Gamma", 1, 2) == SUCESSO);
-    assert(md3.registrarPartida("Alpha", "Delta", 2, 0) == SUCESSO);
+    md3.registrarPartida("Alpha", "Gamma", 0, 2);
+    md3.registrarPartida("Beta", "Gamma", 1, 2);
+    md3.registrarPartida("Alpha", "Delta", 2, 0);
 
     // Confere acumulacao para os quatro times, inclusive quando B vence.
     const char* nomesEsperados[] = {"Alpha", "Beta", "Gamma", "Delta"};
@@ -249,7 +290,7 @@ int main() {
     }
     aceitas.clear();
     assert(consultaMD3.listarPartidas().size() == 4);
-    assert(md3.registrarPartida(" gamma ", " ALPHA ", 2, 0) == CONFRONTO_REPETIDO);
+    esperarErroPartida(md3, " gamma ", " ALPHA ", 2, 0, repetido);
     std::cout << "Os quatro placares validos foram aceitos; estatisticas acumuladas corretas.\n";
     std::cout << "Todos os testes da etapa 4 passaram.\n";
 
@@ -337,9 +378,9 @@ int main() {
     std::cout << "Classificacao de campeonato vazio: vetor vazio.\n";
 
     Campeonato semPartidas;
-    assert(semPartidas.cadastrarTime("Zulu"));
-    assert(semPartidas.cadastrarTime(" BETA "));
-    assert(semPartidas.cadastrarTime("alpha"));
+    semPartidas.cadastrarTime("Zulu");
+    semPartidas.cadastrarTime(" BETA ");
+    semPartidas.cadastrarTime("alpha");
     std::vector<Time> tabela = semPartidas.classificacao();
     assert(tabela.size() == 3);
     assert(tabela[0].getNome() == "alpha");

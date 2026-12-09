@@ -1,6 +1,7 @@
 #include "Campeonato.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 std::pair<std::string, std::string> Campeonato::montarChaveConfronto(
@@ -31,15 +32,26 @@ std::string Campeonato::padronizarNome(const std::string& nome) {
     return chave;
 }
 
-bool Campeonato::cadastrarTime(const std::string& nome) {
+std::string Campeonato::erroCadastroTime(const std::string& nome) const {
+    const std::string chave = padronizarNome(nome);
+    if (chave.empty()) {
+        return "nome vazio ou apenas espacos nao e permitido.";
+    }
+    if (times.find(chave) != times.end()) {
+        return "time ja cadastrado.";
+    }
+    return "";
+}
+
+void Campeonato::cadastrarTime(const std::string& nome) {
+    const std::string erro = erroCadastroTime(nome);
+    if (!erro.empty()) {
+        throw std::invalid_argument(erro);
+    }
     const std::string nomeLimpo = removerEspacosExtremos(nome);
     const std::string chave = padronizarNome(nomeLimpo);
-    if (chave.empty()) {
-        return false;
-    }
-
     // insert nao substitui um time que ja tenha a mesma chave.
-    return times.insert(std::make_pair(chave, Time(nomeLimpo, chave))).second;
+    times.insert(std::make_pair(chave, Time(nomeLimpo, chave)));
 }
 
 bool Campeonato::consultarTime(const std::string& nome, Time& timeEncontrado) const {
@@ -68,36 +80,50 @@ std::vector<Time> Campeonato::classificacao() const {
     return tabela;
 }
 
-ResultadoRegistro Campeonato::registrarPartida(const std::string& nomeA,
-                                              const std::string& nomeB,
-                                              int jogosA, int jogosB) {
+std::string Campeonato::erroRegistroPartida(const std::string& nomeA,
+                                          const std::string& nomeB,
+                                          int jogosA, int jogosB) const {
     const std::string chaveA = padronizarNome(nomeA);
     const std::string chaveB = padronizarNome(nomeB);
-    std::map<std::string, Time>::iterator timeA = times.find(chaveA);
-    std::map<std::string, Time>::iterator timeB = times.find(chaveB);
+    std::map<std::string, Time>::const_iterator timeA = times.find(chaveA);
+    std::map<std::string, Time>::const_iterator timeB = times.find(chaveB);
 
     if (timeA == times.end() || timeB == times.end()) {
-        return TIME_NAO_CADASTRADO;
+        return "um ou ambos os times nao estao cadastrados.";
     }
     if (chaveA == chaveB) {
-        return MESMO_TIME;
+        return "um time nao pode jogar contra ele mesmo.";
     }
     if (!Partida::placarValido(jogosA, jogosB)) {
-        return PLACAR_INVALIDO;
+        return "placar invalido. Use 2x0, 2x1, 0x2 ou 1x2.";
     }
 
     const std::pair<std::string, std::string> confronto =
         montarChaveConfronto(chaveA, chaveB);
     if (confrontos.find(confronto) != confrontos.end()) {
-        return CONFRONTO_REPETIDO;
+        return "confronto ja realizado, mesmo na ordem invertida.";
     }
+    return "";
+}
 
+void Campeonato::registrarPartida(const std::string& nomeA,
+                                 const std::string& nomeB,
+                                 int jogosA, int jogosB) {
+    const std::string erro = erroRegistroPartida(nomeA, nomeB, jogosA, jogosB);
+    if (!erro.empty()) {
+        throw std::invalid_argument(erro);
+    }
+    const std::string chaveA = padronizarNome(nomeA);
+    const std::string chaveB = padronizarNome(nomeB);
+    std::map<std::string, Time>::iterator timeA = times.find(chaveA);
+    std::map<std::string, Time>::iterator timeB = times.find(chaveB);
+    const std::pair<std::string, std::string> confronto =
+        montarChaveConfronto(chaveA, chaveB);
     // Nenhum dado e alterado antes de todas as validacoes acima.
     partidas.push_back(Partida(chaveA, chaveB, jogosA, jogosB));
     confrontos.insert(confronto);
     timeA->second.registrarResultado(jogosA, jogosB);
     timeB->second.registrarResultado(jogosB, jogosA);
-    return SUCESSO;
 }
 
 std::vector<Partida> Campeonato::listarPartidas() const {

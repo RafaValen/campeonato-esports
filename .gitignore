@@ -3,5 +3,12 @@ sistema
 *.o
 *.db
 .DS_Store
-/campeonato.txt
+campeonato.txt
 /tests/persistencia_temporaria.txt
+campeonato.txt.v[01]
+campeonato.txt.v[01].ok
+/tests/persistencia_temporaria.txt.v[01]
+/tests/persistencia_temporaria.txt.v[01].ok
+!/tests/dados_persistencia/**
+/tests/dados_persistencia/bloqueio.v0
+/tests/dados_persistencia/bloqueio.v0.ok

@@ -4,7 +4,7 @@
 
 #include <iostream>
 #include <sstream>
-#include <stdexcept>
+#include <exception>
 #include <string>
 #include <vector>
 
@@ -43,16 +43,8 @@ namespace {
         if (!lerLinha("Nome do time: ", nome)) {
             return false;
         }
-        if (campeonato.cadastrarTime(nome)) {
-            std::cout << "Time cadastrado com sucesso.\n";
-        } else {
-            Time encontrado("", "");
-            if (campeonato.consultarTime(nome, encontrado)) {
-                std::cout << "Erro: time ja cadastrado.\n";
-            } else {
-                std::cout << "Erro: nome vazio ou apenas espacos nao e permitido.\n";
-            }
-        }
+        campeonato.cadastrarTime(nome);
+        std::cout << "Time cadastrado com sucesso.\n";
         return true;
     }
 
@@ -79,23 +71,8 @@ namespace {
             || !lerInteiro("Jogos ganhos pelo time B: ", jogosB)) {
             return false;
         }
-        switch (campeonato.registrarPartida(nomeA, nomeB, jogosA, jogosB)) {
-        case SUCESSO:
-            std::cout << "Partida registrada com sucesso.\n";
-            break;
-        case TIME_NAO_CADASTRADO:
-            std::cout << "Erro: um ou ambos os times nao estao cadastrados.\n";
-            break;
-        case MESMO_TIME:
-            std::cout << "Erro: um time nao pode jogar contra ele mesmo.\n";
-            break;
-        case PLACAR_INVALIDO:
-            std::cout << "Erro: placar invalido. Use 2x0, 2x1, 0x2 ou 1x2.\n";
-            break;
-        case CONFRONTO_REPETIDO:
-            std::cout << "Erro: confronto ja realizado, mesmo na ordem invertida.\n";
-            break;
-        }
+        campeonato.registrarPartida(nomeA, nomeB, jogosA, jogosB);
+        std::cout << "Partida registrada com sucesso.\n";
         return true;
     }
 
@@ -163,8 +140,8 @@ void Interface::executar() {
     ArquivoCampeonato arquivo("campeonato.txt");
     try {
         arquivo.carregar(campeonato);
-    } catch (const std::runtime_error& erro) {
-        std::cout << "Erro ao carregar: " << erro.what()
+    } catch (const std::exception& e) {
+        std::cout << "Erro ao carregar: " << e.what()
                   << "\nPrograma encerrado sem sobrescrever o arquivo.\n";
         return;
     }
@@ -176,31 +153,35 @@ void Interface::executar() {
             break;
         }
         bool leituraCompleta = true;
-        switch (opcao) {
-        case 0:
-            sair = true;
-            break;
-        case 1:
-            leituraCompleta = cadastrarTime(campeonato);
-            break;
-        case 2:
-            listarTimes(campeonato);
-            break;
-        case 3:
-            leituraCompleta = registrarPartida(campeonato);
-            break;
-        case 4:
-            listarPartidas(campeonato);
-            break;
-        case 5:
-            mostrarClassificacao(campeonato);
-            break;
-        case 6:
-            leituraCompleta = consultarHistorico(campeonato);
-            break;
-        default:
-            std::cout << "Opcao invalida. Escolha de 0 a 6.\n";
-            break;
+        try {
+            switch (opcao) {
+            case 0:
+                sair = true;
+                break;
+            case 1:
+                leituraCompleta = cadastrarTime(campeonato);
+                break;
+            case 2:
+                listarTimes(campeonato);
+                break;
+            case 3:
+                leituraCompleta = registrarPartida(campeonato);
+                break;
+            case 4:
+                listarPartidas(campeonato);
+                break;
+            case 5:
+                mostrarClassificacao(campeonato);
+                break;
+            case 6:
+                leituraCompleta = consultarHistorico(campeonato);
+                break;
+            default:
+                std::cout << "Opcao invalida. Escolha de 0 a 6.\n";
+                break;
+            }
+        } catch (const std::exception& e) {
+            std::cout << "Erro: " << e.what() << '\n';
         }
         if (!leituraCompleta) {
             break;
@@ -208,8 +189,8 @@ void Interface::executar() {
     }
     try {
         arquivo.salvar(campeonato);
-    } catch (const std::runtime_error& erro) {
-        std::cout << "Erro ao salvar: " << erro.what() << '\n';
+    } catch (const std::exception& e) {
+        std::cout << "Erro ao salvar: " << e.what() << '\n';
     }
     if (sair) {
         std::cout << "Programa encerrado.\n";

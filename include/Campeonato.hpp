@@ -10,14 +10,6 @@
 #include "Time.hpp"
 #include "Partida.hpp"
 
-enum ResultadoRegistro {
-    SUCESSO,
-    TIME_NAO_CADASTRADO,
-    MESMO_TIME,
-    PLACAR_INVALIDO,
-    CONFRONTO_REPETIDO
-};
-
 class Campeonato {
 private:
     std::map<std::string, Time> times;
@@ -30,8 +22,15 @@ private:
         const std::string& chaveA, const std::string& chaveB);
 
 public:
-    // Retorna false se o nome estiver vazio ou ja estiver cadastrado.
-    bool cadastrarTime(const std::string& nome);
+    // As consultas de validacao nao alteram dados e retornam "" se valido.
+    // Permitem que a persistencia use as mesmas regras sem capturar excecoes.
+    std::string erroCadastroTime(const std::string& nome) const;
+    std::string erroRegistroPartida(const std::string& nomeA,
+                                   const std::string& nomeB,
+                                   int jogosA, int jogosB) const;
+
+    // Lanca std::invalid_argument se o nome estiver vazio ou duplicado.
+    void cadastrarTime(const std::string& nome);
     // Em caso de falha, nao altera timeEncontrado.
     bool consultarTime(const std::string& nome, Time& timeEncontrado) const;
     // Retorna copias em ordem de chave, nao em ordem de classificacao.
@@ -40,9 +39,10 @@ public:
     std::vector<Time> classificacao() const;
 
     // Valida times, confronto consigo mesmo, placar e repeticao, nessa ordem.
-    ResultadoRegistro registrarPartida(const std::string& nomeA,
-                                       const std::string& nomeB,
-                                       int jogosA, int jogosB);
+    // Lanca std::invalid_argument em caso de erro, sem alterar os dados.
+    void registrarPartida(const std::string& nomeA,
+                          const std::string& nomeB,
+                          int jogosA, int jogosB);
     // Retorna copias na ordem de registro.
     std::vector<Partida> listarPartidas() const;
 
